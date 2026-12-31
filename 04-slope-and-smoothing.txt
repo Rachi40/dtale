@@ -1,0 +1,30 @@
+Title: Fix data slopes with unequal steps and smoothing with missing values
+Repository: man-group/dtale, into master
+Branch: slope-and-smoothing
+
+---
+This fixes two of the column builders for time series.
+
+**Data slope** numbers the rises and falls of a column. Falls of any size belong together, but each rise of a different size got a new number:
+
+| Values | Before | Now |
+| --- | --- | --- |
+| 1, 2, 4, 7, 5, 1 | 1, 1, 2, 3, 4, 4 | 1, 1, 1, 1, 2, 2 |
+
+Rises are now treated like falls.
+
+**Exponential smoothing** turned everything after a missing value into missing values, because each value builds on the one before:
+
+| Values (alpha 0.5) | Before | Now |
+| --- | --- | --- |
+| 1, missing, 4, 2 | 1, missing, missing, missing | 1, 1, 2.5, 2.25 |
+
+A missing value now keeps the smoothed value before it, and missing values at the start stay missing. These are the numbers of `ewm(alpha=0.5, adjust=False, ignore_na=True).mean()` in pandas. Columns without missing values give the same result as before.
+
+The exported code and the code previews in the popups match.
+
+**Tests**
+
+There is a new test for each of them, and the code export test also covers smoothing with missing values. The Python tests pass with pandas 3.1 on Python 3.12 and pandas 1.3 on Python 3.9, apart from the ones that fail on master in my environment too. The front-end tests of the popups pass too.
+
+Assisted by Claude Code

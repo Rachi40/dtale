@@ -1,0 +1,26 @@
+Title: Support mean absolute deviation with pandas 2 and later
+Repository: man-group/dtale, into master
+Branch: mean-absolute-deviation
+
+---
+pandas 2 removed `mad()`, but "Mean Absolute Deviation" is still in the list of aggregations. Selecting it fails with an error like `'SeriesGroupBy' object has no attribute 'mad'` in:
+
+- charts
+- pivot, aggregate and resample
+- the transform column and replacing values with an aggregation
+- the category breakdown in column analysis
+- time series analysis
+
+**What changes**
+
+- D-Tale has its own `mad`, with the formula pandas used: `(s - s.mean()).abs().mean()`. Missing values are skipped.
+- With pandas before version 2 the function of pandas is still used. Resampling never had one, so it uses the new function there too.
+- The exported code and the code previews in the popups contain the formula instead of `mad`.
+
+The other aggregations and their code stay the same.
+
+**Tests**
+
+New tests go through all of the places above and run the exported code where there is one. They fail with pandas 3.1 without the change. The Python tests pass with pandas 3.1 on Python 3.12 and pandas 1.3 on Python 3.9, apart from the ones that fail on master in my environment too. The front-end tests of the popups pass too.
+
+Assisted by Claude Code

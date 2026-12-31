@@ -1,0 +1,28 @@
+Title: Fix rolling aggregations in charts
+Repository: man-group/dtale, into master
+Branch: rolling-charts
+
+---
+Every chart with the aggregation "Rolling" fails, also with the simplest data:
+
+```python
+pd.DataFrame(dict(x=[1, 2, 3, 4], v=[1, 2, 3, 4]))  # line chart, rolling mean with window 2
+```
+
+A line or bar chart shows `KeyError: 'v||rolling'`. With "Rolling" as one of several aggregations the error is `GroupBy.rolling() missing 1 required positional argument: 'window'`. The exported code has a syntax error.
+
+**What changes**
+
+- The rolling values are computed within each group, in the order of the x-axis. A window never reaches into the next group.
+- The result has the column `v||rolling`, like every other aggregation. `/dtale/chart-data` returned it as `v` before.
+- Several aggregations can each have their own window and computation.
+- The other aggregations have one row for each x, rolling keeps all rows. If x has duplicates, combining both shows the existing message about duplicates.
+- The exported code runs and builds the data of the chart.
+
+Charts with other aggregations stay the same.
+
+**Tests**
+
+New tests build line and bar charts with and without a group, with missing groups and with several aggregations, and compare the exported code with the chart. They fail without the change. The Python tests pass with pandas 3.1 on Python 3.12 and pandas 1.3 on Python 3.9, apart from the ones that fail on master in my environment too.
+
+Assisted by Claude Code

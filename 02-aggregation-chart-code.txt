@@ -1,0 +1,32 @@
+Title: Fix the exported code of charts with an aggregation
+Repository: man-group/dtale, into master
+Branch: aggregation-chart-code
+
+---
+The code export of a chart should build the same data as the chart. With these aggregations it doesn't:
+
+| Aggregation | Exported code |
+| --- | --- |
+| Keep First, Keep Last | stops with a `ValueError` |
+| Percentage Sum | gives 0.25 instead of 25 |
+| Percentage Count | gives other percentages |
+| Drop Duplicates | splits the column names into single letters |
+| any, with "Animate By" | has a missing comma or uses the wrong dataframe |
+
+I mentioned the first ones in #1014. They come from the shared chart code, so they apply to all chart types.
+
+**What changes**
+
+- The exported code of these aggregations runs and gives the values of the chart.
+- "Percentage Count" with more than one y-axis has a value for each of them. Only the first one had a column, so the chart failed with a `KeyError`.
+- With older pandas versions, "Percentage Sum" and "Percentage Count" with a group and an animation were all zeros, because the levels of the index had a different order. They are now correct.
+
+Apart from the last two points the data in the charts stays the same. I compared it before and after for each aggregation, with and without a group, missing groups, an animation, a z-axis and a second y-axis.
+
+**Tests**
+
+The new tests run the exported code for each aggregation with one and two y-axes, groups and animations, and compare it with the chart. Half of them fail without the change. The Python tests pass with pandas 3.1 on Python 3.12 and pandas 1.3 on Python 3.9, apart from the ones that fail on master in my environment too.
+
+Not changed: "Drop Duplicates" with an animation shows an error, as before.
+
+Assisted by Claude Code
