@@ -1,0 +1,22 @@
+Title: Fix the exported code of histograms with a target and of charts of dates
+Repository: man-group/dtale, into master
+Branch: fix/histogram-chart-code
+
+---
+The code from "Code Export" in the column analysis doesn't run for these charts:
+
+- a histogram with a target: `NameError: name 'charts' is not defined`
+- a histogram or Q-Q plot of a date column: `SyntaxError: '(' was never closed`. With the bracket closed it would still fail, because it uses `old_div` without importing it, and the Q-Q code selects the column from a series.
+
+**What changes**
+
+- The code for a target creates the list of charts first and uses the text of each target as its name, since plotly doesn't accept a date there.
+- The code for dates is complete and builds the same milliseconds as the chart in D-Tale.
+
+The charts themselves and the code of all other charts are unchanged.
+
+**Tests**
+
+New tests run the exported code and compare the figure with the data that D-Tale shows. They fail on master. The Python tests pass with pandas 3.1 on Python 3.12 and pandas 1.3 on Python 3.9, apart from the ones that fail on master in my environment too.
+
+Assisted by Claude Code

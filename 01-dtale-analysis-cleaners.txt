@@ -1,0 +1,23 @@
+Title: Apply the cleaners of the value counts
+Repository: man-group/dtale, into master
+Branch: fix/analysis-cleaners
+
+---
+In the column analysis, "Value Counts" and "Word Value Counts" have a "Cleaner" box, for example to replace underscores or to remove punctuation. Choosing a cleaner there has no effect: `foo_bar` and `foo bar` are still counted separately after "Replace underscores w/ space".
+
+The front end sends the choice as `cleaners`, but the back end reads `cleaner`.
+
+With a cleaner that is applied there is a second problem. The "Ordinal" line is aggregated by the original values, so it has no value for a label that the cleaner changed.
+
+**What changes**
+
+- The back end reads `cleaners`. `cleaner` still works.
+- With cleaners, the ordinal is aggregated for the cleaned values, in the chart and in the exported code. Without cleaners nothing changes.
+
+The box starts with a cleaner already selected, and that one is only sent once the selection changes. I left that as it is.
+
+**Tests**
+
+The new test checks the labels, counts and ordinals of the value counts, the word value counts and the frequency table with two cleaners, and runs the exported code. It fails on master. The Python tests pass with pandas 3.1 on Python 3.12 and pandas 1.3 on Python 3.9, apart from the ones that fail on master in my environment too. I didn't run the front-end tests, because no front-end file changes.
+
+Assisted by Claude Code

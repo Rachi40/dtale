@@ -1,0 +1,22 @@
+Title: Fix histograms with infinite values, one value or small densities
+Repository: man-group/dtale, into master
+Branch: fix/histogram-edge-cases
+
+---
+Three kinds of columns don't get a correct histogram in the column analysis:
+
+- A column with an infinite value, which a division by zero leaves behind, shows an error: `autodetected range of [1.0, inf] is not finite`.
+- A column with a single value shows an error: `` `dataset` input should have multiple elements ``.
+- The "Probability" histogram is empty for larger numbers. The densities are rounded to two decimals, so for salaries between 30,000 and 90,000 every bar is 0.
+
+**What changes**
+
+- Infinite values are left out of the bins. The statistics next to the chart still cover the whole column.
+- When there is no density estimate (KDE), as for a single value, the histogram is shown without that line. This was already done for values that are all the same, but the exported code still used the missing `kde_data`. It now leaves the line out too.
+- Densities are rounded to six significant digits instead of a number of decimals. Counts are unchanged.
+
+**Tests**
+
+New tests compare the densities with NumPy and SciPy for values from 1e-6 to 1e12, and check columns with infinite values and with one value, including their exported code. `histogram_code.txt` is the expected code for a column of equal values, so it no longer has the KDE line. The Python tests pass with pandas 3.1 on Python 3.12 and pandas 1.3 on Python 3.9, apart from the ones that fail on master in my environment too.
+
+Assisted by Claude Code
