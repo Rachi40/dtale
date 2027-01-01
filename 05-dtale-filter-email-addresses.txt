@@ -1,0 +1,23 @@
+Title: Allow filters on email addresses
+Repository: man-group/dtale, into master
+Branch: fix/filter-email-addresses
+
+---
+A column with email addresses can't be filtered by an address:
+
+```
+Filter value contains potentially unsafe content: 'ann@example.com'
+```
+
+The check that guards against code injection blocks every `@` that is followed by a letter, because `@name` refers to a local variable in `DataFrame.query`. In a string filter the value is a quoted string in the query, where the `@` of an address has no meaning.
+
+**What changes**
+
+- In values that are quoted in the query, an `@` between two word characters is allowed. This holds for "equals" on string columns and for "starts with", "ends with", "contains" and "regex".
+- Everything else is blocked as before: `@name` on its own, all other patterns (also next to an `@`, as in `a@eval(...)`), and any `@` in a value that isn't quoted, like the length filter or "equals" on columns that aren't strings.
+
+**Tests**
+
+New tests filter a column with addresses using each action, and check that unsafe values with an `@` are still refused. The existing security tests are unchanged. The Python tests pass with pandas 3.1 on Python 3.12 and pandas 1.3 on Python 3.9, apart from the ones that fail on master in my environment too.
+
+Assisted by Claude Code

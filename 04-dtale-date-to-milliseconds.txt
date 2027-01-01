@@ -1,0 +1,29 @@
+Title: Convert dates to milliseconds
+Repository: man-group/dtale, into master
+Branch: fix/date-to-milliseconds
+
+---
+Converting a date column to an integer offers the units `YYYYMMDD` and `ms`, but `ms` returns seconds:
+
+```python
+# 2024-01-01 12:34:56.789 with unit "ms"
+1704112496      # now, on a server in UTC
+1704112496789   # with this change
+```
+
+The value also depends on the time zone of the server, because it comes from `time.mktime`. Converting the column back to a date with the unit `ms` gives a day in January 1970. A column with a missing date fails with `NaTType does not support timetuple`.
+
+**What changes**
+
+- `ms` returns the milliseconds since 1970 in UTC, including the fraction of the second. Dates without a time zone are read as UTC, as pandas does in the other direction, so converting back gives the original date.
+- Missing dates stay missing.
+- The exported code does the same.
+- `YYYYMMDD` stays the same, and so does a call without a unit, which the popup doesn't allow.
+
+The existing test expected the seconds for `ms`. It now expects the milliseconds, and the old check moved to the conversion without a unit.
+
+**Tests**
+
+New tests convert dates with and without a time zone and missing values, convert them back, and compare the exported code. They fail without the change. The Python tests pass with pandas 3.1 on Python 3.12 and pandas 1.3 on Python 3.9, apart from the ones that fail on master in my environment too.
+
+Assisted by Claude Code
